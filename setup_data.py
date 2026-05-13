@@ -11,11 +11,12 @@ categories = [
     "paper",
     "plastic",
     "shoes",
-    "trash"
+    "trash",
 ]
 
 # Define the splits
 splits = ["train", "validation", "test"]
+
 
 def setup_folders(base_path="data"):
     for split in splits:
@@ -26,6 +27,7 @@ def setup_folders(base_path="data"):
                 print(f"✅ Created: {folder_path}")
             else:
                 print(f"ℹ️ Exists:  {folder_path}")
+
 
 if __name__ == "__main__":
     setup_folders()

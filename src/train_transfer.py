@@ -14,17 +14,11 @@ EPOCHS = 30
 # -------------------------
 # Note: image_dataset_from_directory automatically infers num_classes from your folders
 train_ds = tf.keras.utils.image_dataset_from_directory(
-    "data/train",
-    image_size=IMG_SIZE,
-    batch_size=BATCH_SIZE,
-    label_mode='int'
+    "data/train", image_size=IMG_SIZE, batch_size=BATCH_SIZE, label_mode="int"
 )
 
 val_ds = tf.keras.utils.image_dataset_from_directory(
-    "data/validation",
-    image_size=IMG_SIZE,
-    batch_size=BATCH_SIZE,
-    label_mode='int'
+    "data/validation", image_size=IMG_SIZE, batch_size=BATCH_SIZE, label_mode="int"
 )
 
 class_names = train_ds.class_names
@@ -54,54 +48,50 @@ class_weight_dict = {
     6: 0.92,  # paper
     7: 0.77,  # plastic
     8: 0.85,  # shoes
-    9: 2.71   # trash
+    9: 2.71,  # trash
 }
 
 # -------------------------
 # Data Augmentation
 # -------------------------
-data_augmentation = tf.keras.Sequential([
-    layers.RandomFlip("horizontal"),
-    layers.RandomRotation(0.1),
-    layers.RandomZoom(0.1),
-])
+data_augmentation = tf.keras.Sequential(
+    [
+        layers.RandomFlip("horizontal"),
+        layers.RandomRotation(0.1),
+        layers.RandomZoom(0.1),
+    ]
+)
 
 # -------------------------
 # Transfer Learning Model
 # -------------------------
 base_model = tf.keras.applications.MobileNetV2(
-    weights="imagenet",
-    include_top=False,
-    input_shape=(224, 224, 3)
+    weights="imagenet", include_top=False, input_shape=(224, 224, 3)
 )
 
 base_model.trainable = False  # freeze pretrained layers
 
-model = models.Sequential([
-    # Required for MobileNetV2 input shape
-    layers.Input(shape=(224, 224, 3)),
-    
-    data_augmentation,
-    
-    # Preprocessing: Scales pixels to [-1, 1] as required by MobileNetV2
-    layers.Lambda(tf.keras.applications.mobilenet_v2.preprocess_input),
-    
-    base_model,
-    layers.GlobalAveragePooling2D(),
-    layers.Dense(128, activation="relu"),
-    layers.Dropout(0.3),
-    
-    # Output layer set to 10 classes
-    layers.Dense(num_classes, activation="softmax")
-])
+model = models.Sequential(
+    [
+        # Required for MobileNetV2 input shape
+        layers.Input(shape=(224, 224, 3)),
+        data_augmentation,
+        # Preprocessing: Scales pixels to [-1, 1] as required by MobileNetV2
+        layers.Lambda(tf.keras.applications.mobilenet_v2.preprocess_input),
+        base_model,
+        layers.GlobalAveragePooling2D(),
+        layers.Dense(128, activation="relu"),
+        layers.Dropout(0.3),
+        # Output layer set to 10 classes
+        layers.Dense(num_classes, activation="softmax"),
+    ]
+)
 
 # -------------------------
 # Compile Model
 # -------------------------
 model.compile(
-    optimizer="adam",
-    loss="sparse_categorical_crossentropy",
-    metrics=["accuracy"]
+    optimizer="adam", loss="sparse_categorical_crossentropy", metrics=["accuracy"]
 )
 
 model.summary()
@@ -109,16 +99,9 @@ model.summary()
 # -------------------------
 # Callbacks
 # -------------------------
-early_stop = EarlyStopping(
-    monitor="val_loss",
-    patience=5,
-    restore_best_weights=True
-)
+early_stop = EarlyStopping(monitor="val_loss", patience=5, restore_best_weights=True)
 
-checkpoint = ModelCheckpoint(
-    "models/best_transfer_model.keras",
-    save_best_only=True
-)
+checkpoint = ModelCheckpoint("models/best_transfer_model.keras", save_best_only=True)
 
 # -------------------------
 # Train
@@ -130,7 +113,7 @@ history = model.fit(
     validation_data=val_ds,
     epochs=EPOCHS,
     class_weight=class_weight_dict,  # Applying the balance weights
-    callbacks=[early_stop, checkpoint]
+    callbacks=[early_stop, checkpoint],
 )
 
 print("\n✅ Training Complete. Model saved to models/best_transfer_model.keras")
