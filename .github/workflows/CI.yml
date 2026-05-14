@@ -17,19 +17,31 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v4
       with:
-        python-version: '3.10'
+        python-version: '3.11' # Matches your local 3.11 environment
 
     - name: Install Dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install black isort tensorflow numpy matplotlib
+        pip install black isort flake8 pytest tensorflow numpy
 
-    - name: Check Formatting
+    - name: Check Formatting & Imports
       run: |
         black --check .
         isort --check-only .
 
-    - name: Model Smoke Test
+    - name: Lint for Bugs (flake8)
       run: |
-        # This ensures the script at least loads the model without crashing
+        # Stop the build if there are Python syntax errors or undefined names
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        # Exit-zero treats all errors as warnings (allows the build to continue)
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+    - name: Run Unit Tests (Pytest)
+      run: |
+        # Using -m pytest ensures the 'src' folder is added to the path
+        python -m pytest tests/
+
+    - name: Model Smoke Test (Dry Run)
+      run: |
+        # Ensures the 10-class model loads and predicts without crashing
         python src/waste_classifier.py --dry-run
