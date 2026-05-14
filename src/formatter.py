@@ -2,7 +2,6 @@ import os
 import subprocess
 
 
-
 def run_step(command, description):
     print(f"--- {description} ---")
     result = subprocess.run(command, capture_output=True, text=True)
