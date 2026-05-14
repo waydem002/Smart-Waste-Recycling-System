@@ -1,4 +1,3 @@
-
 from tensorflow.keras import layers, models
 from tensorflow.keras.applications import MobileNetV2
 
