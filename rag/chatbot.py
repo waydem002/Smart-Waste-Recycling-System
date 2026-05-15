@@ -1,4 +1,5 @@
 import os
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -8,8 +9,9 @@ import sys
 
 sys.path.append(os.getcwd())
 
-from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_groq import ChatGroq
+
 from src.rag_engine import WasteRAG
 
 
