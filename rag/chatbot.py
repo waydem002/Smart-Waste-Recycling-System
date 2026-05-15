@@ -5,11 +5,13 @@ load_dotenv()
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
 import sys
+
 sys.path.append(os.getcwd())
 
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from src.rag_engine import WasteRAG
+
 
 class RecyclingAssistant:
     def __init__(self):
@@ -23,7 +25,7 @@ class RecyclingAssistant:
         llm = ChatGroq(
             temperature=0,
             model_name="llama-3.3-70b-versatile",
-            groq_api_key=os.getenv("GROQ_API_KEY")
+            groq_api_key=os.getenv("GROQ_API_KEY"),
         )
 
         retriever = self.vector_db.as_retriever(search_kwargs={"k": 3})
@@ -40,8 +42,7 @@ class RecyclingAssistant:
             "5. Translate terms like 'Biotonne' to 'Organic Waste Bin' and 'Restmüll' to 'General Waste'."
         )
 
-        prompt = ChatPromptTemplate.from_template(
-            """{system_instructions}
+        prompt = ChatPromptTemplate.from_template("""{system_instructions}
             
             CONTEXT (May be in German):
             {context}
@@ -52,33 +53,37 @@ class RecyclingAssistant:
 
             FINAL MANDATE: Respond only in the detected language of the user question.
             ANSWER:
-            """
-        )
+            """)
 
         chain = prompt | llm
-        
+
         try:
-            response = chain.invoke({
-                "system_instructions": system_instructions,
-                "context": context_text,
-                "waste_type": waste_type,
-                "question": user_query
-            })
+            response = chain.invoke(
+                {
+                    "system_instructions": system_instructions,
+                    "context": context_text,
+                    "waste_type": waste_type,
+                    "question": user_query,
+                }
+            )
             return response.content
         except Exception as e:
             return f"Error: {str(e)}"
 
+
 if __name__ == "__main__":
     assistant = RecyclingAssistant()
     print("\n--- 🌍 MULTILINGUAL INTERFACE READY ---")
-    
+
     while True:
-        print("\n" + "="*40)
+        print("\n" + "=" * 40)
         item = input("Item detected: ").strip()
-        if item.lower() in ['exit', 'quit']: break
-        
+        if item.lower() in ["exit", "quit"]:
+            break
+
         question = input("Question: ").strip()
-        if question.lower() in ['exit', 'quit']: break
+        if question.lower() in ["exit", "quit"]:
+            break
 
         print("\n🚀 Processing in your language...")
         print(f"\nAI RESPONSE:\n{assistant.ask(item, question)}")
