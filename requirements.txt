@@ -12,3 +12,11 @@ langchain
 faiss-cpu
 sentence-transformers
 python-dotenv
+langchain-community
+langchain-text-splitters
+pypdf
+chromadb
+openai
+ultralytics
+opencv-python
+framer-motion
