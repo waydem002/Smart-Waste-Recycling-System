@@ -29,9 +29,9 @@ class RecyclingAssistant:
         try:
             # 🚀 UPGRADED: Switched to Llama 3.3 70B for superior reasoning, accuracy, and translation
             llm = ChatGroq(
-                model_name="llama-3.3-70b-versatile", 
+                model_name="llama-3.3-70b-versatile",
                 temperature=0.1,
-                groq_api_key=os.getenv("GROQ_API_KEY")
+                groq_api_key=os.getenv("GROQ_API_KEY"),
             )
 
             retriever = self.vector_db.as_retriever(search_kwargs={"k": 3})
@@ -59,8 +59,7 @@ class RecyclingAssistant:
                 "- If the item is ceramic or porcelain, explicitly state it belongs in the Restmüll.\n"
             )
 
-            prompt = ChatPromptTemplate.from_template(
-                """{system_instructions}
+            prompt = ChatPromptTemplate.from_template("""{system_instructions}
 
 CHAT HISTORY:
 {history}
@@ -73,18 +72,19 @@ Item: {waste_type}
 Question: {question}
 
 Answer clearly and directly:
-"""
-            )
+""")
 
             chain = prompt | llm
 
-            response = chain.invoke({
-                "system_instructions": system_instructions,
-                "history": chat_history,
-                "context": context_text,
-                "waste_type": waste_type,
-                "question": user_query
-            })
+            response = chain.invoke(
+                {
+                    "system_instructions": system_instructions,
+                    "history": chat_history,
+                    "context": context_text,
+                    "waste_type": waste_type,
+                    "question": user_query,
+                }
+            )
 
             answer = response.content
 

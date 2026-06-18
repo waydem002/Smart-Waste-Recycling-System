@@ -19,7 +19,7 @@ from ultralytics import YOLOWorld
 # ======================================
 fastapi_app = FastAPI(title="Smart Waste AI High-Speed Backend")
 
-sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins='*')
+sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*")
 combined_app = socketio.ASGIApp(sio, fastapi_app)
 
 fastapi_app.add_middleware(
@@ -35,6 +35,7 @@ LAST_STABLE_ITEM = {}
 FRAME_HISTORY = defaultdict(lambda: deque(maxlen=6))
 RAG_COOLDOWN_UNTIL = defaultdict(float)
 
+
 # ======================================
 # 🔮 OPEN-VOCABULARY VISION (MATCHES detector.py)
 # ======================================
@@ -42,12 +43,14 @@ class WasteVision:
     def __init__(self):
         print("🔮 Initializing High-Speed YOLO-World Engine...")
         # Open-vocabulary, same spirit as detector.py
-        self.model = YOLOWorld('yolov8s-worldv2.pt')
+        self.model = YOLOWorld("yolov8s-worldv2.pt")
         print("✅ YOLO-World running with its full open-vocabulary brain.")
+
 
 vision = WasteVision()
 assistant = RecyclingAssistant()
 stateless_llm = ChatGroq(model_name="llama-3.3-70b-versatile", temperature=0.1)
+
 
 # ======================================
 # 🇩🇪 GERMAN RECYCLING ROUTER (returns bare color keys)
@@ -59,7 +62,21 @@ def map_label_to_bin(label: str) -> str:
     label = label.replace("hand bag", "handbag")
 
     # 1) Heavy textile / luggage → Black
-    if any(x in label for x in ["laptop bag", "handbag", "suitcase", "backpack", "purse", "wallet", "clothing", "shoe", "boot", "jacket"]):
+    if any(
+        x in label
+        for x in [
+            "laptop bag",
+            "handbag",
+            "suitcase",
+            "backpack",
+            "purse",
+            "wallet",
+            "clothing",
+            "shoe",
+            "boot",
+            "jacket",
+        ]
+    ):
         return "Black"
 
     # 2) Books and notebooks → Blue
@@ -67,12 +84,35 @@ def map_label_to_bin(label: str) -> str:
         return "Blue"
 
     # 3) Glass objects (bottles, jars, vases)
-    if any(x in label for x in ["glass bottle", "glass jar", "flower vase", "glass cup", "glassware", "wine glass", "beer glass", "eyeglasses"]):
+    if any(
+        x in label
+        for x in [
+            "glass bottle",
+            "glass jar",
+            "flower vase",
+            "glass cup",
+            "glassware",
+            "wine glass",
+            "beer glass",
+            "eyeglasses",
+        ]
+    ):
         # visually: no glass bin, so map to Black
         return "Black"
 
     # 4) Cardboard & paper (including boxes) → Blue
-    if any(x in label for x in ["cardboard", "paper", "box", "carton", "envelope", "paper bag", "sheet of paper"]):
+    if any(
+        x in label
+        for x in [
+            "cardboard",
+            "paper",
+            "box",
+            "carton",
+            "envelope",
+            "paper bag",
+            "sheet of paper",
+        ]
+    ):
         return "Blue"
 
     # 5) Ambiguous "bottle" handling → Yellow
@@ -80,20 +120,56 @@ def map_label_to_bin(label: str) -> str:
         return "Yellow"
 
     # 6) Light packaging & plastics → Yellow
-    if any(x in label for x in ["plastic", "aluminum", "soda", "can", "bag", "wrapper", "foil"]):
+    if any(
+        x in label
+        for x in ["plastic", "aluminum", "soda", "can", "bag", "wrapper", "foil"]
+    ):
         return "Yellow"
 
     # 7) Organics → Brown
-    if any(x in label for x in ["apple", "banana", "orange", "lemon", "fruit", "tomato", "food", "leftovers"]):
+    if any(
+        x in label
+        for x in [
+            "apple",
+            "banana",
+            "orange",
+            "lemon",
+            "fruit",
+            "tomato",
+            "food",
+            "leftovers",
+        ]
+    ):
         return "Brown"
 
     # 8) Electronics / small stuff → Black
-    if any(x in label for x in [
-        "cell phone", "smartphone", "phone", "laptop", "tablet", "earbuds",
-        "headphones", "battery", "remote", "camera", "mouse", "keyboard",
-        "printer", "monitor", "tv", "speaker", "pencil", "scissors", "pen",
-        "knife", "fork", "spoon"
-    ]):
+    if any(
+        x in label
+        for x in [
+            "cell phone",
+            "smartphone",
+            "phone",
+            "laptop",
+            "tablet",
+            "earbuds",
+            "headphones",
+            "battery",
+            "remote",
+            "camera",
+            "mouse",
+            "keyboard",
+            "printer",
+            "monitor",
+            "tv",
+            "speaker",
+            "pencil",
+            "scissors",
+            "pen",
+            "knife",
+            "fork",
+            "spoon",
+        ]
+    ):
         return "Black"
 
     # Default → Black
@@ -110,6 +186,7 @@ async def connect(sid, environ):
     LAST_STABLE_ITEM[sid] = None
     RAG_COOLDOWN_UNTIL[sid] = 0.0
 
+
 @sio.event
 async def disconnect(sid):
     if sid in CURRENT_PROCESSING:
@@ -122,6 +199,7 @@ async def disconnect(sid):
         del RAG_COOLDOWN_UNTIL[sid]
     print(f"❌ Dashboard Disconnected: {sid}")
 
+
 @sio.on("reset_scan")
 async def handle_reset_scan(sid):
     LAST_STABLE_ITEM[sid] = None
@@ -132,6 +210,7 @@ async def handle_reset_scan(sid):
     if sid in FRAME_HISTORY:
         FRAME_HISTORY[sid].clear()
     print("🔄 Scan line reset. Ready for next object!")
+
 
 # ======================================
 # 📷 CAMERA SCAN FRAME INFERENCE ENGINE
@@ -157,11 +236,7 @@ async def handle_browser_frame(sid, data):
             return
 
         # 1. YOLO-World detection: open vocabulary, like detector.py
-        results = vision.model(
-            frame_img,
-            conf=0.5,
-            verbose=False
-        )
+        results = vision.model(frame_img, conf=0.5, verbose=False)
 
         primary_label = None
         primary_box = None
@@ -175,7 +250,14 @@ async def handle_browser_frame(sid, data):
                 x1, y1, x2, y2 = map(int, box.xyxy[0])
 
                 # Ignore obvious background clutter
-                if detected_name in ["person", "chair", "table", "desk", "room", "wall"]:
+                if detected_name in [
+                    "person",
+                    "chair",
+                    "table",
+                    "desk",
+                    "room",
+                    "wall",
+                ]:
                     continue
 
                 cv2.rectangle(frame_img, (x1, y1), (x2, y2), (0, 255, 0), 2)
@@ -227,7 +309,9 @@ async def handle_browser_frame(sid, data):
 
         CURRENT_PROCESSING[sid] = True
         bin_label = map_label_to_bin(most_common_label)
-        print(f"🎯 Instant High-Speed Detection: '{most_common_label}' -> Running RAG... (bin={bin_label})")
+        print(
+            f"🎯 Instant High-Speed Detection: '{most_common_label}' -> Running RAG... (bin={bin_label})"
+        )
 
         query_string = (
             f"Provide direct recycling instructions for a '{most_common_label}' inside Germany.\n"
@@ -276,6 +360,7 @@ async def handle_browser_frame(sid, data):
     except Exception as e:
         print(f"⚠️ Top level frame handling error: {e}")
 
+
 # ======================================
 # 💬 CHATBOX INTERFACE (RAG-ALIGNED WITH DETECTION)
 # ======================================
@@ -313,9 +398,9 @@ async def handle_manual_chat(sid, data):
         answer = await loop.run_in_executor(
             None,
             assistant.ask,
-            sid,         # session id for memory
-            question,    # waste_type context (used to guide retrieval)
-            rag_query,   # user_query content
+            sid,  # session id for memory
+            question,  # waste_type context (used to guide retrieval)
+            rag_query,  # user_query content
         )
 
         await sio.emit("chat_response", {"answer": str(answer)}, to=sid)
@@ -328,9 +413,10 @@ async def handle_manual_chat(sid, data):
             to=sid,
         )
 
+
 # ======================================
 # RUN BACKEND SERVER
 # ======================================
 if __name__ == "__main__":
-  print("🚀 Launching consolidated backend pipeline on Port 8001...")
-  uvicorn.run(combined_app, host="0.0.0.0", port=8001, log_level="info")
+    print("🚀 Launching consolidated backend pipeline on Port 8001...")
+    uvicorn.run(combined_app, host="0.0.0.0", port=8001, log_level="info")

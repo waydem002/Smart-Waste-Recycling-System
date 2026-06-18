@@ -5,10 +5,11 @@ from ultralytics import YOLOWorld
 import time
 import requests
 
+
 class WasteVision:
     def __init__(self, source=0, api_url="http://localhost:8000/api/waste"):
         print("🔮 Initializing Open-Vocabulary YOLO-World Engine...")
-        self.model = YOLOWorld('yolov8s-worldv2.pt')
+        self.model = YOLOWorld("yolov8s-worldv2.pt")
         print("✅ YOLO-World running with its full open-vocabulary brain.")
 
         # Initialize video capture
