@@ -1,18 +1,19 @@
-import os
-import uvicorn
-import socketio
 import asyncio
 import base64
-import numpy as np
-import cv2
+import os
 import time
+from collections import Counter, defaultdict, deque
+
+import cv2
+import numpy as np
+import socketio
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from langchain_groq import ChatGroq
-from collections import deque, Counter, defaultdict
+from ultralytics import YOLOWorld
 
 from rag.chatbot import RecyclingAssistant
-from ultralytics import YOLOWorld
 
 # ======================================
 # 🌐 GLOBAL SERVER INFRASTRUCTURE

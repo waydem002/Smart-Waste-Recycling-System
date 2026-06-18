@@ -1,7 +1,8 @@
 # test_pipeline.py
 import asyncio
-import socketio
 import sys
+
+import socketio
 
 # Instantiate a standalone Socket.IO test client
 sio = socketio.AsyncClient()

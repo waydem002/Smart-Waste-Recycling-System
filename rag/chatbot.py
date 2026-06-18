@@ -1,10 +1,11 @@
 import os
-from dotenv import load_dotenv
 from collections import defaultdict
 
-from langdetect import detect
-from langchain_groq import ChatGroq
+from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_groq import ChatGroq
+from langdetect import detect
+
 from src.rag_engine import WasteRAG
 
 load_dotenv()

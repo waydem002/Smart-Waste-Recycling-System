@@ -1,9 +1,10 @@
 # vision/detector.py
 
-import cv2
-from ultralytics import YOLOWorld
 import time
+
+import cv2
 import requests
+from ultralytics import YOLOWorld
 
 
 class WasteVision:
