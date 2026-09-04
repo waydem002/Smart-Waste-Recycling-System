@@ -1,0 +1,28 @@
+export const GERMAN_STATES = [
+  { code: "BW", name: "Baden-Württemberg" },
+  { code: "BY", name: "Bayern" },
+  { code: "BE", name: "Berlin" },
+  { code: "BB", name: "Brandenburg" },
+  { code: "HB", name: "Bremen" },
+  { code: "HH", name: "Hamburg" },
+  { code: "HE", name: "Hessen" },
+  { code: "MV", name: "Mecklenburg-Vorpommern" },
+  { code: "NI", name: "Niedersachsen" },
+  { code: "NW", name: "Nordrhein-Westfalen" },
+  { code: "RP", name: "Rheinland-Pfalz" },
+  { code: "SL", name: "Saarland" },
+  { code: "SN", name: "Sachsen" },
+  { code: "ST", name: "Sachsen-Anhalt" },
+  { code: "SH", name: "Schleswig-Holstein" },
+  { code: "TH", name: "Thüringen" },
+];
+
+export const DEFAULT_LOCATION = {
+  state_code: "",
+  state_name: "Deutschland",
+  municipality: null,
+};
+
+export const MUNICIPALITIES = [
+  { state_code: "RP", state_name: "Rheinland-Pfalz", name: "Speyer" },
+];

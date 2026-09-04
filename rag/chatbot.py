@@ -10,6 +10,8 @@ from src.rag_engine import WasteRAG
 
 load_dotenv()
 
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+
 
 class RecyclingAssistant:
     def __init__(self):
@@ -23,20 +25,29 @@ class RecyclingAssistant:
         history = self.memory[session_id][-6:]  # last 6 messages only
         return "\n".join(history)
 
-    def ask(self, session_id: str, waste_type: str, user_query: str) -> str:
+    def ask(
+        self,
+        session_id: str,
+        waste_type: str,
+        user_query: str,
+        location=None,
+        response_language=None,
+    ) -> str:
         if not self.vector_db:
             return "Error: Database not ready."
 
         try:
-            # 🚀 UPGRADED: Switched to Llama 3.3 70B for superior reasoning, accuracy, and translation
             llm = ChatGroq(
-                model_name="llama-3.3-70b-versatile",
+                model_name=GROQ_MODEL,
                 temperature=0.1,
                 groq_api_key=os.getenv("GROQ_API_KEY"),
             )
 
-            retriever = self.vector_db.as_retriever(search_kwargs={"k": 3})
-            docs = retriever.invoke(f"{waste_type} {user_query}")
+            docs = self.assistant_engine.retrieve(
+                f"{waste_type} {user_query}",
+                location=location,
+                k=3,
+            )
             context_text = "\n\n".join([d.page_content for d in docs])
 
             # 🔥 Clear memory if language switches to avoid cross-contamination
@@ -54,11 +65,17 @@ class RecyclingAssistant:
             system_instructions = (
                 "You are an automated Recycling AI Assistant for Germany.\n"
                 "Rules:\n"
-                "- Detect the language of the user's input and reply EXCLUSIVELY in that language.\n"
+                "- Reply exclusively in the requested response language when one is provided.\n"
+                "- Otherwise, detect the language of the user's input and reply exclusively in that language.\n"
                 "- Rely strictly on the provided CONTEXT for factual guidelines. Do not invent or hallucinate custom bin assignments.\n"
                 "- Be concise and practical. Do not output any conversational filler.\n"
                 "- If the item is ceramic or porcelain, explicitly state it belongs in the Restmüll.\n"
             )
+            if response_language:
+                system_instructions += (
+                    f"- Requested response language: {response_language}. "
+                    "This instruction overrides language detection from the query.\n"
+                )
 
             prompt = ChatPromptTemplate.from_template("""{system_instructions}
 

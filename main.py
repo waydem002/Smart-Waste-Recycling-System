@@ -10,10 +10,15 @@ import socketio
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from ultralytics import YOLOWorld
 
 from rag.chatbot import RecyclingAssistant
+from src.location import location_prompt, normalize_location
+
+load_dotenv()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 # ======================================
 # 🌐 GLOBAL SERVER INFRASTRUCTURE
@@ -35,6 +40,32 @@ CURRENT_PROCESSING = {}
 LAST_STABLE_ITEM = {}
 FRAME_HISTORY = defaultdict(lambda: deque(maxlen=6))
 RAG_COOLDOWN_UNTIL = defaultdict(float)
+LOCATION_CONTEXT = defaultdict(
+    lambda: {"state_code": None, "state_name": "Deutschland", "municipality": None}
+)
+LANGUAGE_CONTEXT = defaultdict(lambda: "en")
+SUPPORTED_LANGUAGES = {
+    "de", "en", "tr", "ar", "fr", "es", "it", "nl", "pl", "pt", "ru", "zh", "ja"
+}
+LANGUAGE_NAMES = {
+    "de": "German", "en": "English", "tr": "Turkish", "ar": "Arabic",
+    "fr": "French", "es": "Spanish", "it": "Italian", "nl": "Dutch",
+    "pl": "Polish", "pt": "Portuguese", "ru": "Russian", "zh": "Chinese",
+    "ja": "Japanese",
+}
+
+
+def normalize_language(language):
+    language_code = str(language or "").strip().lower()
+    return language_code if language_code in SUPPORTED_LANGUAGES else "en"
+
+
+def camera_language_prompt(language):
+    return (
+        f"Write the entire response in {LANGUAGE_NAMES[language]} ({language}), "
+        "the language selected by the user. "
+        "Do not switch languages."
+    )
 
 
 # ======================================
@@ -50,7 +81,7 @@ class WasteVision:
 
 vision = WasteVision()
 assistant = RecyclingAssistant()
-stateless_llm = ChatGroq(model_name="llama-3.3-70b-versatile", temperature=0.1)
+stateless_llm = ChatGroq(model_name=GROQ_MODEL, temperature=0.1)
 
 
 # ======================================
@@ -186,6 +217,8 @@ async def connect(sid, environ):
     CURRENT_PROCESSING[sid] = False
     LAST_STABLE_ITEM[sid] = None
     RAG_COOLDOWN_UNTIL[sid] = 0.0
+    LOCATION_CONTEXT[sid] = normalize_location(None)
+    LANGUAGE_CONTEXT[sid] = "en"
 
 
 @sio.event
@@ -198,6 +231,10 @@ async def disconnect(sid):
         del FRAME_HISTORY[sid]
     if sid in RAG_COOLDOWN_UNTIL:
         del RAG_COOLDOWN_UNTIL[sid]
+    if sid in LOCATION_CONTEXT:
+        del LOCATION_CONTEXT[sid]
+    if sid in LANGUAGE_CONTEXT:
+        del LANGUAGE_CONTEXT[sid]
     print(f"❌ Dashboard Disconnected: {sid}")
 
 
@@ -206,6 +243,8 @@ async def handle_reset_scan(sid):
     LAST_STABLE_ITEM[sid] = None
     CURRENT_PROCESSING[sid] = False
     RAG_COOLDOWN_UNTIL[sid] = 0.0
+    LOCATION_CONTEXT[sid] = normalize_location(None)
+    LANGUAGE_CONTEXT[sid] = "en"
     if sid in assistant.memory:
         assistant.memory[sid].clear()
     if sid in FRAME_HISTORY:
@@ -226,6 +265,9 @@ async def handle_browser_frame(sid, data):
     image_data_url = data.get("image")
     if not image_data_url or "," not in image_data_url:
         return
+
+    LOCATION_CONTEXT[sid] = normalize_location(data.get("location"))
+    LANGUAGE_CONTEXT[sid] = normalize_language(data.get("language"))
 
     try:
         header, encoded = image_data_url.split(",", 1)
@@ -309,19 +351,21 @@ async def handle_browser_frame(sid, data):
             return
 
         CURRENT_PROCESSING[sid] = True
-        bin_label = map_label_to_bin(most_common_label)
+        location = LOCATION_CONTEXT[sid]
+        bin_label = None if location["state_code"] else map_label_to_bin(most_common_label)
         print(
             f"🎯 Instant High-Speed Detection: '{most_common_label}' -> Running RAG... (bin={bin_label})"
         )
 
         query_string = (
             f"Provide direct recycling instructions for a '{most_common_label}' inside Germany.\n"
+            f"{location_prompt(LOCATION_CONTEXT[sid])}\n"
             f"CRITICAL GLASS RULE: If the item is a glass bottle or glass jar, explicitly emphasize that "
             f"glass packages NEVER belong in household bins (not Yellow, not Black). They must be taken "
             f"to neighborhood street glass igloos (Altglascontainer) and sorted by color: Clear, Green, or Brown.\n"
             f"CRITICAL PLASTIC RULE: If it is a plastic water bottle, remind the user to check for the DPG Pfand "
             f"logo to claim a 25-cent refund at a supermarket reverse vending machine; otherwise, it goes into the Yellow Bin.\n"
-            f"CRITICAL RULE: Write the entire response in English. Do not write in German."
+            f"CRITICAL RULE: {camera_language_prompt(LANGUAGE_CONTEXT[sid])}"
         )
 
         async def run_rag_task():
@@ -333,6 +377,8 @@ async def handle_browser_frame(sid, data):
                     sid,
                     most_common_label,
                     query_string,
+                    location,
+                    LANGUAGE_NAMES[LANGUAGE_CONTEXT[sid]],
                 )
 
                 await sio.emit(
@@ -344,6 +390,7 @@ async def handle_browser_frame(sid, data):
                         "bbox": primary_box,
                         "response": str(answer),
                         "model_source": "YOLO-World Open-Vocabulary Core",
+                        "location": location,
                     },
                     to=sid,
                 )
@@ -374,6 +421,7 @@ async def handle_manual_chat(sid, data):
 
     question = data.get("question", "").strip()
     ui_lang = (data.get("language") or "").strip().lower()
+    location = normalize_location(data.get("location"))
     if not question:
         return
 
@@ -392,6 +440,7 @@ async def handle_manual_chat(sid, data):
             "Answer concisely (max 3 sentences).\n"
             "Focus only on the waste / recycling question asked.\n"
             "Do not invent other items or unrelated examples.\n\n"
+            f"{location_prompt(location)}\n\n"
             f"{question}"
         )
 
@@ -402,9 +451,14 @@ async def handle_manual_chat(sid, data):
             sid,  # session id for memory
             question,  # waste_type context (used to guide retrieval)
             rag_query,  # user_query content
+            location,
         )
 
-        await sio.emit("chat_response", {"answer": str(answer)}, to=sid)
+        await sio.emit(
+            "chat_response",
+            {"answer": str(answer), "location": location},
+            to=sid,
+        )
         print("🚀 RAG-aligned voice/chat response returned to frontend.")
     except Exception as e:
         print(f"❌ Chat routing exception: {e}")

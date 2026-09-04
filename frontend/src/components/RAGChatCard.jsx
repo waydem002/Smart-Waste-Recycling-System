@@ -122,7 +122,7 @@ function ErrorBanner({ onDismiss }) {
 }
 
 /* ─── Main component ─────────────────────────────────────────────────── */
-export default function RAGChatCard({ socket, item, language = "en" }) {
+export default function RAGChatCard({ socket, item, language = "en", location }) {
   const [messages, setMessages] = useState([WELCOME]);
   const [input, setInput]       = useState("");
   const [loading, setLoading]   = useState(false);
@@ -196,8 +196,9 @@ export default function RAGChatCard({ socket, item, language = "en" }) {
       item:     item ?? null,
       question,
       language,
+      location,
     });
-  }, [input, loading, socket, item, language]);
+  }, [input, loading, socket, item, language, location]);
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {

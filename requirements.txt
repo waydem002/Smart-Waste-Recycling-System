@@ -9,6 +9,9 @@ pillow
 jupyter
 streamlit
 langchain
+langchain-groq
+langchain-huggingface
+langdetect
 faiss-cpu
 sentence-transformers
 python-dotenv

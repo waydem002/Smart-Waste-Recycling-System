@@ -258,7 +258,7 @@ function NotSupported() {
 }
 
 /* Main component */
-export default function VoiceAssistant({ socket, item, language = "en" }) {
+export default function VoiceAssistant({ socket, item, language = "en", location }) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const [supported] = useState(() => !!SR);
 
@@ -295,13 +295,16 @@ export default function VoiceAssistant({ socket, item, language = "en" }) {
         item: itemRef.current ?? "waste",
         question: text.trim(),
         language: lang,  // backend uses this as a hint
+        location,
       });
 
       try {
         recognitionRef.current?.stop();
-      } catch {}
+      } catch (error) {
+        void error;
+      }
     },
-    [socket, language, iosLang]
+    [socket, language, iosLang, location]
   );
 
   const startListening = useCallback(() => {
@@ -312,7 +315,9 @@ export default function VoiceAssistant({ socket, item, language = "en" }) {
 
     try {
       recognitionRef.current?.abort();
-    } catch {}
+    } catch (error) {
+      void error;
+    }
     recognitionRef.current = recognition;
     transcriptRef.current = "";
     committedRef.current = false;
@@ -414,7 +419,9 @@ export default function VoiceAssistant({ socket, item, language = "en" }) {
       window.speechSynthesis?.cancel();
       try {
         recognitionRef.current?.abort();
-      } catch {}
+      } catch (error) {
+        void error;
+      }
     },
     []
   );
@@ -436,7 +443,9 @@ export default function VoiceAssistant({ socket, item, language = "en" }) {
       } else {
         try {
           recognitionRef.current?.stop();
-        } catch {}
+        } catch (error) {
+          void error;
+        }
         setMode("idle");
         setInterim("");
       }

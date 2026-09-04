@@ -8,6 +8,8 @@ from langchain_community.document_loaders import (
     PyPDFLoader,
     TextLoader,
 )
+from src.location import classify_document_scope
+
 
 class WasteRAG:
     def __init__(self, folder_path="rag/documents"):
@@ -31,6 +33,9 @@ class WasteRAG:
 
         docs = pdf_loader.load() + txt_loader.load()
 
+        for doc in docs:
+            doc.metadata.update(classify_document_scope(doc.metadata.get("source", "")))
+
         if not docs:
             print("⚠️ No documents found!")
             return None
@@ -48,3 +53,33 @@ class WasteRAG:
         vector_db = FAISS.from_documents(split_docs, embeddings)
         print(f"✅ Knowledge base indexed with {len(docs)} files.")
         return vector_db
+
+    def retrieve(self, query, location=None, k=3):
+        if not self.vector_db:
+            return []
+
+        if not location or not location.get("state_code"):
+            return self.vector_db.similarity_search(query, k=k)
+
+        state_code = location["state_code"]
+        municipality = location.get("municipality")
+
+        def matches_scope(metadata):
+            if metadata.get("scope_type") == "national":
+                return True
+            if not municipality or metadata.get("state_code") != state_code:
+                return False
+            return metadata.get("municipality") == municipality
+
+        try:
+            scoped_docs = self.vector_db.similarity_search(
+                query,
+                k=k,
+                filter=matches_scope,
+            )
+            if scoped_docs:
+                return scoped_docs
+        except Exception as error:
+            print(f"⚠️ Scoped RAG retrieval failed, using baseline search: {error}")
+
+        return self.vector_db.similarity_search(query, k=k)

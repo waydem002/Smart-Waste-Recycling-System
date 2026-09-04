@@ -1,141 +1,162 @@
-# ♻️ Smart Waste AI System: Real-Time Municipal Classification Infrastructure
+# Smart Waste AI System
 
-An advanced, real-time computer vision and asynchronous conversational AI system designed to eliminate municipal recycling stream cross-contamination. Utilizing a decoupled frontend-backend architecture over high-speed WebSockets, the platform delivers zero-shot target localization and multi-language anti-hallucination Retrieval-Augmented Generation (RAG) to enforce compliance with complex regional disposal guidelines.
+Real-time waste recognition and location-aware recycling guidance for Germany.
 
----
+The system combines computer vision, a local Retrieval-Augmented Generation (RAG) knowledge base, and a multilingual web interface. A user can scan an object with a camera or ask a question by text or voice. The system retrieves relevant waste guidance and uses a Groq-hosted language model to explain it in the selected language.
 
-## 👥 Authorship & Project Context
-* **Developers:** Sadeeq & Waheed
-* **Target Audience:** Academic Evaluation Jury / Municipal Infrastructure Representatives
-* **Deployment Scope:** Urban Recycling Compliance & Public Smart Bin Integration
+## Project Status
 
----
+The current prototype is operational for local development and demonstration.
 
-## 🚀 Key Architectural Features
+- Real-time browser camera streaming over Socket.IO
+- YOLO-World object detection with temporal stabilization
+- Local FAISS knowledge base using PDF and text sources
+- Germany-wide guidance with optional state and municipality context
+- Speyer-specific document support
+- Text and voice assistant workflows
+- Multilingual camera, chat, and voice responses
+- React/Vite frontend and FastAPI/Socket.IO backend
 
-* **Targeted Zero-Shot Vision Engine:** Driven by `YOLO-World (yolov8s-worldv2)`, customized to eliminate guessing or model drifting. Target categories include: `smartphone`, `cardboard box`, `glass bottle`, `aluminum beverage can`, and `computer keyboard`.
-* **Anti-Hallucination Camera RAG:** Uses a local vector database indexing **40 official municipal legal documents** to map items directly to strict German disposal streams (e.g., *Sondermüll*, *Gelbe Tonne*, *Altpapier*).
-* **Intelligent Request Routing Matrix:** Dynamically monitors incoming user text/voice payloads. Routes recycling queries to the local RAG engine and seamlessly passes out-of-scope conversational topics to a stateless, large-scale general LLM framework (`Llama-3.3-70b-versatile` via Groq) without crashing or timing out.
-* **Multilingual Fluid Voice Assistant:** Fully integrated voice synthesis loop supporting native parsing and audio execution across *German (de)*, *English (en)*, *Turkish (tr)*, *Spanish (es)*, and *French (fr)* with memory-guarded references preventing mid-sentence audio garbage collection dropouts.
-* **Lag-Free Frame Throttling Logic:** High-efficiency browser image processing capped at ~1.2 FPS with downscaled quality parameters (`0.55`) to clear the Socket.IO network pipe, ensuring instantaneous audio and text responses during active user prompts.
+The system is not a legal authority. Waste rules can change and local collection practices may differ. Answers should be treated as guidance and verified against the responsible waste authority for operational deployment.
 
----
-
-## 🏗️ System Architecture & Data Flow
-
-+------------------------------------------------------------+
-|             REACT FRONTEND RECONGNITION CLIENT             |
-|  - WebRTC Video Stream Capture (Throttled @ 800ms intervals)  |
-|  - Web Speech API Native Multilingual Recognition          |
-+------------------------------------------------------------+
-│
-Socket.IO WebSockets (Port 8001)
-│
-▼
-+------------------------------------------------------------+
-|                  FASTAPI BACKEND ROUTER                    |
-+------------------------------------------------------------+
-│
-Is Incoming Event Video Frame?
-/
-
-YES                             NO (Voice/Text Input)
-/
-
-▼                                  ▼
-┌──────────────────────────┐      ┌──────────────────────────┐
-│ YOLO-World Vision Core   │      │ Intelligent Query Router │
-│ - Conf Threshold: 0.55   │      └────────────┬─────────────┘
-│ - Frame Smoothing Cache  │                   │
-└──────────┬───────────────┘         Is Request Waste-Related?
-│                           /
-
-▼                         YES                    NO
-┌──────────────────────────┐         /
-
-│ Direct Bin Categorizer   │        ▼                          ▼
-│ (e.g., Sondermüll)       │  ┌──────────────────────┐  ┌──────────────┐
-└──────────────────────────┘  │ 40-Doc Municipal RAG │  │ Stateless    │
-│ (Strict Local Rules) │  │ Llama-3.3 Core│
-└──────────────────────┘  └──────────────┘
-
-
----
-
-## 📁 Repository Structure
+## Architecture
 
 ```text
-smart-waste-system/
-├── main.py                     # Main Asynchronous FastAPI & Socket.IO Backend Server
-├── rag/
-│   ├── __init__.py
-│   └── chatbot.py              # Local Vector Store Index & Compliance Document Core
-├── tests/
-│   └── test_pipeline.py        # Automated E2E Integration Presentation Simulator
-├── src/
-│   ├── components/
-│   │   └── VoiceAssistant.jsx  # Fixed Memory-Safe Conversational Audio Interface
-│   └── App.jsx                 # Camera Controller & Network Payload Buffer System
-├── package.json                # Frontend Dependency Profiles
-└── README.md                   # System Documentation Layout
+Browser camera, text, or voice input
+                |
+                v
+        React + Vite frontend
+                |
+        Socket.IO over port 8001
+                |
+                v
+       FastAPI / Python backend
+          |               |
+          v               v
+   YOLO-World vision    WasteRAG
+          |               |
+          +-------+-------+
+                  v
+        Retrieved rule context
+                  |
+                  v
+          Groq chat model
+                  |
+                  v
+       Advice returned to browser
+```
 
-⚙️ Hardware & Software Requirements
+## Main Components
 
-System Pre-requisites
-Operating System: macOS (Optimized for Apple Silicon via MPS) / Windows 11 / Linux Ubuntu 22.04 LTS
+| Area | Implementation | Responsibility |
+| --- | --- | --- |
+| Frontend | React, Vite, Tailwind CSS | Camera controls, language/location selection, advice display, chat, voice UI |
+| Transport | Socket.IO | Real-time frames and advice events |
+| Backend | FastAPI, Uvicorn, Python | Session handling, camera processing, request orchestration |
+| Vision | Ultralytics YOLO-World | Open-vocabulary object detection |
+| Retrieval | LangChain, FAISS | Document loading, chunking, embeddings, similarity search |
+| Embeddings | `all-MiniLM-L6-v2` | Semantic document retrieval |
+| Generation | Groq via `langchain-groq` | Concise multilingual explanations |
+| Local sources | `rag/documents/` | German recycling rules and municipal documents |
 
-Python Engine: Version 3.10 or higher
+## Quick Start
 
-Runtime Node Environment: Node.js v18+ & npm v9+
+### Requirements
 
-Base Python Environment Dependencies
-fastapi & uvicorn[standard]
+- macOS, Linux, or Windows
+- Python 3.11 recommended
+- Node.js 18 or later
+- npm 9 or later
+- A configured Groq API key
+- Optional Hugging Face token for embedding downloads
 
-python-socketio & asyncio
+### Backend
 
-ultralytics (YOLO-World Vision Modules)
+Use the project environment. Running the backend with the system Python may produce missing-package errors.
 
-opencv-python & numpy
-
-langchain-groq
-
-🛠️ Local Installation & Deployment Steps
-1. Environment Setup
-Clone the repository and initialize a virtual package manager (Conda or venv):
-
-git clone [https://github.com/your-repo/smart-waste-system.git](https://github.com/your-repo/smart-waste-system.git)
-cd smart-waste-system
-
-# Initialize and activate your presentation environment
+```bash
 conda activate smart-waste-system-env
 pip install -r requirements.txt
-
-2. Configure Local Authentication Keys
-Export your application variables to provide connection lanes to the Groq processing backbone:
-
-export GROQ_API_KEY="your_production_groq_api_key_here"
-3. Launching the Backend Server Platform
-Run the asynchronous framework execution script using uvicorn:
-
 python main.py
+```
 
-The system will index your 40 local data sources, spin up the targeted YOLO weights, and establish websocket listeners on http://localhost:8001.
+The backend listens on `http://localhost:8001`.
 
-4. Compiling the Client Interface
-Open a clean, secondary terminal workspace to boot up your React framework:
+### Frontend
 
+Open a second terminal:
+
+```bash
+cd frontend
 npm install
 npm run dev
+```
 
-🧪 Pre-Defense System Validation (test_pipeline.py)
-To prove system capability before performing live physical object tracking in front of municipal or academic juries, an automated test runner script is located inside the testing suite.
+Open the URL printed by Vite, usually `http://localhost:5173`.
 
-Run this verification script while your server backend is active:
+### Environment Variables
 
+Keep credentials in a local `.env` file or shell environment. Do not commit secrets.
+
+```text
+GROQ_API_KEY=<your-groq-key>
+GROQ_MODEL=openai/gpt-oss-120b
+HF_TOKEN=<optional-hugging-face-token>
+```
+
+`GROQ_MODEL` is configurable because model availability depends on the Groq account.
+
+## User Flow
+
+1. Choose the response language.
+2. Choose `Germany-wide`, a German state, or a supported municipality such as `Speyer, RP`.
+3. Enable the camera or open the chat/voice assistant.
+4. For camera use, hold the object steadily until detection stabilizes.
+5. Review the retrieved recycling guidance and its local context.
+
+The camera pipeline uses frame throttling and temporal smoothing. These controls are deliberately conservative because stable detection is more important than processing every frame.
+
+## Location Model
+
+Location is additive and does not replace the existing knowledge base.
+
+```text
+Municipality-specific source
+        |
+State-specific source when available
+        |
+Germany-wide source
+```
+
+The current local municipality source is Speyer. The state selector includes all 16 German states, but a selected state should not be interpreted as complete state-specific legal coverage until verified sources are added.
+
+## Testing and Validation
+
+```bash
+python -m py_compile main.py rag/chatbot.py src/rag_engine.py src/location.py
+python -c "from src.location import normalize_location; print(normalize_location({'state_code': 'RP', 'municipality': 'Speyer'}))"
+cd frontend && npm run lint && npm run build
+```
+
+The end-to-end Socket.IO test requires the backend to be running:
+
+```bash
 python tests/test_pipeline.py
+```
 
-Expected Validation Profile Logs:
+## Documentation
 
-1. Scenario A (Municipal Waste Match): Dispatches German query for a keyboard. Backend selects [Secure RAG Pipeline], maps object safely to Sondermüll, extracts raw instructional notes, and pushes output text safely back to the client interface.
+The documentation index is available at [docs/README.md](docs/README.md).
 
-2. Scenario B (Out of Scope Outbound General LLM): Dispatches English financial request. Backend isolates request context, selects [Stateless General LLM], completely bypasses recycling records, and renders conversational context gracefully.
+- [System architecture](docs/system_architecture.md)
+- [RAG and knowledge base](docs/rag_pipeline.md)
+- [Vision pipeline](docs/vision_pipeline.md)
+- [Frontend and communication](docs/frontend_and_communication.md)
+- [Data and model training](docs/model_training.md)
+- [Project report](docs/project_report.md)
+- [Roadmap](docs/future_tasks.md)
+- [Development history](docs/development_history.md)
+
+## Authors
+
+Waheed and Sadeeq

@@ -4,6 +4,7 @@ import {
   Wifi,
   WifiOff,
   Languages,
+  MapPin,
   Video,
   VideoOff,
   Mic,
@@ -23,6 +24,7 @@ import NeuralActivity from "./components/NeuralActivity";
 import ObjectVisualizer from "./components/ObjectVisualizer";
 import GarbageTruckAnimation from "./components/GarbageTruckAnimation";
 import VoiceAssistant from "./components/VoiceAssistant";
+import { DEFAULT_LOCATION, GERMAN_STATES, MUNICIPALITIES } from "./data/locations";
 
 const BINS = ["Brown", "Blue", "Yellow", "Black"];
 
@@ -210,6 +212,7 @@ export default function App() {
   const [chatOpen, setChatOpen]   = useState(false);
   const [chatTab, setChatTab]     = useState("voice"); // "voice" | "chat"
   const [language, setLanguage]   = useState("en");
+  const [location, setLocation]   = useState(DEFAULT_LOCATION);
 
   const videoRef  = useRef(null);
   const streamRef = useRef(null);
@@ -312,8 +315,12 @@ export default function App() {
     
     // ⚡ OPTIMIZATION: Lower quality from 0.95 to 0.55. 
     // This reduces data payloads drastically, cutting out lag while keeping YOLO accurate!
-    socket.emit("frame", { image: canvas.toDataURL("image/jpeg", 0.55), language });
-  }, [language]);
+    socket.emit("frame", {
+      image: canvas.toDataURL("image/jpeg", 0.55),
+      language,
+      location,
+    });
+  }, [language, location]);
 
   useEffect(() => {
     if (loopRef.current) clearInterval(loopRef.current);
@@ -333,7 +340,7 @@ export default function App() {
 
       {/* ── HEADER ─────────────────────────────────────────────────────── */}
       <header className="relative z-20 border-b border-white/10 bg-black/55 backdrop-blur-2xl shadow-[0_18px_50px_rgba(0,0,0,0.9)]">
-        <div className="h-[72px] px-6 flex items-center justify-between">
+        <div className="min-h-[72px] px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <motion.div
               animate={{ y: [0, -1, 0] }}
@@ -362,7 +369,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-end flex-wrap gap-2 sm:gap-3">
             <div className="flex items-center gap-1.5 rounded-2xl bg-slate-950/80 border border-white/15 px-2.5 py-1.5 shadow-[0_0_18px_rgba(15,23,42,0.9)]">
               <Languages size={16} className="text-cyan-300" />
               <select
@@ -383,6 +390,39 @@ export default function App() {
                 <option value="ru">RU</option>
                 <option value="zh">ZH</option>
                 <option value="ja">JA</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1.5 rounded-2xl bg-slate-950/80 border border-white/15 px-2.5 py-1.5 shadow-[0_0_18px_rgba(15,23,42,0.9)]">
+              <MapPin size={16} className="text-emerald-300" />
+              <select
+                value={location.state_code}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const municipality = MUNICIPALITIES.find((entry) => entry.name === value);
+                  const selected = GERMAN_STATES.find((state) => state.code === value);
+                  setLocation(municipality
+                    ? {
+                        state_code: municipality.state_code,
+                        state_name: municipality.state_name,
+                        municipality: municipality.name,
+                      }
+                    : selected
+                    ? { state_code: selected.code, state_name: selected.name, municipality: null }
+                    : DEFAULT_LOCATION);
+                }}
+                aria-label="German state"
+                className="max-w-[150px] bg-transparent text-xs sm:text-[11px] outline-none text-slate-100"
+              >
+                <option value="">Germany-wide</option>
+                {MUNICIPALITIES.map((municipality) => (
+                  <option key={municipality.name} value={municipality.name}>
+                    {municipality.name}, {municipality.state_code}
+                  </option>
+                ))}
+                {GERMAN_STATES.map((state) => (
+                  <option key={state.code} value={state.code}>{state.name}</option>
+                ))}
               </select>
             </div>
 
@@ -543,6 +583,7 @@ export default function App() {
                           socket={socket}
                           item={advice?.item}
                           language={language}
+                          location={location}
                         />
                       </div>
                     </motion.div>
@@ -559,6 +600,7 @@ export default function App() {
                         socket={socket}
                         item={advice?.item}
                         language={language}
+                        location={location}
                       />
                     </motion.div>
                   )}

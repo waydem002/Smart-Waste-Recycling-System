@@ -1,92 +1,46 @@
-# Model Training Documentation
+# Model Training and Evaluation
 
-**Project:** AI-Driven Waste Classification for Smart Recycling Systems
+## 1. Models in the Repository
 
----
+The repository contains more than one model path:
 
-## 1. Dataset Information
+- A TensorFlow/Keras transfer-learning classifier in `models/` and `src/`.
+- YOLO weights used by the current real-time vision path.
+- YOLO-World weights used by `main.py` for open-vocabulary detection.
 
-* Dataset: Waste Image Dataset
-* Classes:
+The current browser application uses YOLO-World through the backend. The Keras classifier remains part of the research and offline prediction work.
 
-  * cardboard
-  * glass
-  * metal
-  * paper
-  * plastic
-  * trash
-* Image Size: 224 × 224
-* Data Location: `data/raw/`
+## 2. Dataset Classes
 
----
+The expanded waste dataset contains ten classes:
 
-## 2. Data Preparation
-
-* Images resized to 224x224.
-* Pixel values normalized (scaled to 0–1).
-* Dataset split into:
-
-  * Training set
-  * Validation set
-  * Test set
-
----
-
-## 3. Model Architecture
-
-* Framework: TensorFlow / Keras
-* Transfer Learning Model: MobileNetV2 
-* Final Layers:
-
-  * Global Average Pooling
-  * Dense layer
-  * Softmax output (6 classes)
-
----
-
-## 4. Training Configuration
-
-* Optimizer: Adam
-* Loss Function: Categorical Crossentropy
-* Metrics: Accuracy
-* Batch Size: =32
-* Epochs: =10
----
-
-## 5. Training Results
-
-* Best Validation Accuracy: = 0.28  (28%)
-* Training completed successfully.
-* Best model saved as:
-
-```
-models/waste_classifier.keras
+```text
+battery, biological, cardboard, clothes,
+glass, metal, paper, plastic, shoes, trash
 ```
 
----
+Data is organized under `data/raw/`, with prepared `train/`, `validation/`, and `test/` directories.
 
-## 6. Prediction Pipeline
+## 3. Transfer-Learning Path
 
-* Prediction script: `src/predict.py`
-* Accepts image path input.
-* Outputs:
+The early classifier work used MobileNetV2 with 224 x 224 RGB images, normalized pixel values, global average pooling, and a softmax classification head. Earlier experiments reported a low validation score before calibration and stronger confidence on selected samples. These results should not be treated as a complete benchmark because the evaluation protocol and dataset balance require further documentation.
 
-  * Predicted waste class
-  * Confidence score
+## 4. Current Vision Path
 
----
+The live application uses Ultralytics YOLO-World for open-vocabulary detection. This is useful when the user presents objects such as bottles, boxes, phones, or keyboards that are not limited to the ten training folder names.
 
-## 7. Current Model Status
+## 5. Evaluation Requirements
 
-✅ Model trained
-✅ Model saved
-✅ Prediction working
+Before production use, evaluation should report:
 
----
+- class-level precision, recall, and F1 score;
+- confusion matrix;
+- confidence calibration;
+- false detections from people, furniture, and background objects;
+- performance under different lighting and camera distances;
+- camera stabilization latency;
+- location and language response correctness.
 
-## 8. Next Model Improvements
+## 6. Reproducibility
 
-* Add data augmentation.
-* Handle class imbalance.
-* Fine-tune base model layers.
-* Improve accuracy before deployment.
+Record the dataset version, model weights, confidence threshold, input resolution, environment, and test split for every evaluation run. Do not describe a sample confidence value as overall model accuracy.
