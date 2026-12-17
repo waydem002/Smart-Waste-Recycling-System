@@ -2,18 +2,52 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
 venv/
 smart-waste-system-env/
+.venv/
+env/
 
 # Standard MLOps Ignores
 data/raw/
 data/processed/
+data/train/
+data/validation/
+data/test/
 models/*.keras
 models/*.h5
+models/*.pt
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.joblib
+chroma_db/
+outputs/
+runs/
+wandb/
+mlruns/
 
 # OS
 .DS_Store
+.AppleDouble
+.LSOverride
 .ipynb_checkpoints/
+
+# Environment and secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+
+# Node.js
+frontend/node_modules/
+frontend/dist/
+frontend/build/

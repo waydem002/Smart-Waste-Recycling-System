@@ -1,5 +1,3 @@
-import os
-
 from langchain_community.vectorstores import FAISS
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -13,12 +11,6 @@ from src.location import classify_document_scope
 
 class WasteRAG:
     def __init__(self, folder_path="rag/documents"):
-        # Explicitly set token before initializing embeddings
-        if not os.environ.get("HF_TOKEN"):
-            from dotenv import load_dotenv
-
-            load_dotenv()
-
         self.folder_path = folder_path
         self.vector_db = self.load_or_create_db()
 
@@ -45,9 +37,9 @@ class WasteRAG:
         )
         split_docs = text_splitter.split_documents(docs)
 
-        # Force use of token here
         embeddings = HuggingFaceEmbeddings(
-            model_name="all-MiniLM-L6-v2", model_kwargs={"device": "cpu"}
+            model_name="all-MiniLM-L6-v2",
+            model_kwargs={"device": "cpu", "token": False},
         )
 
         vector_db = FAISS.from_documents(split_docs, embeddings)

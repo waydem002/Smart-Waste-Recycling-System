@@ -68,7 +68,6 @@ Browser camera, text, or voice input
 - Node.js 18 or later
 - npm 9 or later
 - A configured Groq API key
-- Optional Hugging Face token for embedding downloads
 
 ### Backend
 
@@ -101,7 +100,6 @@ Keep credentials in a local `.env` file or shell environment. Do not commit secr
 ```text
 GROQ_API_KEY=<your-groq-key>
 GROQ_MODEL=openai/gpt-oss-120b
-HF_TOKEN=<optional-hugging-face-token>
 ```
 
 `GROQ_MODEL` is configurable because model availability depends on the Groq account.
